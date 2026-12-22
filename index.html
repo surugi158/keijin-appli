@@ -23,8 +23,8 @@
       </div>
     </header>
 
-    <!-- 新規参加（エントリー）フォーム -->
-    <section class="bg-emerald-900/80 p-4 rounded-xl border border-emerald-700 shadow-lg">
+    <!-- 新規参加（エントリー）または 自分の情報表示 -->
+    <section id="entrySection" class="bg-emerald-900/80 p-4 rounded-xl border border-emerald-700 shadow-lg">
       <h2 class="text-lg font-bold text-yellow-300 mb-2">✨ はじめての方（エントリー）</h2>
       <div class="flex gap-2">
         <input id="playerName" type="text" placeholder="名前を入力（例：たろう）" class="flex-1 p-2.5 rounded-lg text-gray-900 font-bold focus:outline-none" />
@@ -32,7 +32,28 @@
           参加する
         </button>
       </div>
-      <p class="text-xs text-emerald-300 mt-1.5">※初期ポイント 100pt が付与されます。</p>
+      <p class="text-xs text-emerald-300 mt-1.5">※初期ポイント 100pt が付与され、この端末に自動で記憶されます。</p>
+    </section>
+
+    <section id="myProfileSection" class="bg-emerald-900/80 p-4 rounded-xl border border-yellow-400/60 shadow-lg space-y-3 hidden">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-xs text-emerald-300 block">ログイン中</span>
+          <span id="myProfileName" class="text-xl font-extrabold text-white"></span>
+          <span id="myProfilePoints" class="ml-2 text-xl font-mono font-extrabold text-yellow-400"></span>
+          <span id="myProfileDebt" class="ml-2 text-xs font-bold text-rose-300 bg-rose-950/70 px-2 py-0.5 rounded-full hidden"></span>
+        </div>
+        <button onclick="logoutPlayer()" class="text-xs bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 px-3 py-1.5 rounded-lg transition">
+          別の名前に変更
+        </button>
+      </div>
+      <!-- 0ptのときだけ出る借金ボタン -->
+      <div id="borrowBox" class="bg-rose-950/70 border border-rose-500/70 p-3 rounded-lg flex flex-wrap items-center justify-between gap-2 hidden">
+        <span class="text-xs font-bold text-rose-200">😱 0ptになっちゃった！100pt借りて続行する？（最後に返済）</span>
+        <button onclick="borrowPoints(100)" class="bg-rose-500 hover:bg-rose-400 text-white font-extrabold px-4 py-1.5 rounded-lg text-sm transition">
+          💸 100pt 借金する
+        </button>
+      </div>
     </section>
 
     <!-- 現在のレース & 投票エリア -->
@@ -45,16 +66,23 @@
         <span id="raceStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-gray-600">確認中</span>
       </div>
 
+      <!-- 配当ルール表示 -->
+      <div class="flex flex-wrap gap-2 text-xs font-bold">
+        <span class="bg-yellow-500/20 border border-yellow-400/60 text-yellow-300 px-2.5 py-1 rounded-full">🥇 1位：3倍</span>
+        <span class="bg-slate-400/20 border border-slate-300/60 text-slate-200 px-2.5 py-1 rounded-full">🥈 2位：2倍</span>
+        <span class="bg-rose-500/20 border border-rose-400/60 text-rose-300 px-2.5 py-1 rounded-full">3・4位：0倍</span>
+      </div>
+
       <!-- 出走者（色分け）表示 -->
       <div id="runnersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
       <!-- 参加者用：投票フォーム -->
       <div id="voteForm" class="bg-emerald-950/70 p-4 rounded-lg border border-emerald-700 space-y-3 hidden">
-        <h3 class="text-sm font-bold text-yellow-300">🎯 各自の端末から予想を送信</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <select id="votePlayerSelect" class="p-2 rounded text-gray-900 font-bold text-sm"></select>
-          <select id="voteRunnerSelect" class="p-2 rounded text-gray-900 font-bold text-sm"></select>
-          <input id="votePointsInput" type="number" min="1" placeholder="ポイント数" class="p-2 rounded text-gray-900 font-bold text-sm" />
+        <h3 class="text-sm font-bold text-yellow-300">🎯 予想を送信</h3>
+        <p id="voteNeedEntryMsg" class="text-xs text-rose-300 hidden">※先に上の「エントリー」で名前を登録してください！</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="voteRunnerSelect" class="p-2.5 rounded text-gray-900 font-bold text-sm"></select>
+          <input id="votePointsInput" type="number" min="1" placeholder="ポイント数" class="p-2.5 rounded text-gray-900 font-bold text-sm" />
         </div>
         <button onclick="submitPrediction()" class="w-full bg-yellow-400 hover:bg-yellow-300 text-emerald-950 font-extrabold py-2.5 rounded-lg transition">
           この内容で予想する！
@@ -91,24 +119,34 @@
         </button>
       </div>
 
-      <!-- 勝敗精算 -->
-      <div class="pt-3 border-t border-slate-700 space-y-2">
-        <label class="block text-xs text-rose-300 font-bold">🏁 結果発表・自動精算（1位を選んでポイント反映）</label>
-        <div class="flex flex-wrap gap-2">
-          <select id="winnerRunnerSelect" class="flex-1 p-2 rounded text-gray-900 font-bold text-sm"></select>
-          <select id="winnerMultiplier" class="p-2 rounded text-gray-900 font-bold text-sm">
-            <option value="2">2倍</option>
-            <option value="3">3倍</option>
-            <option value="4">4倍</option>
-          </select>
-          <button onclick="settleRace()" class="bg-rose-500 hover:bg-rose-400 text-white font-extrabold px-4 py-2 rounded-lg text-sm">
-            精算を実行
-          </button>
+      <!-- 勝敗精算（1位＝3倍、2位＝2倍、3・4位＝0倍） -->
+      <div class="pt-3 border-t border-slate-700 space-y-3">
+        <label class="block text-xs text-rose-300 font-bold">🏁 結果発表・自動精算（1位:3倍 / 2位:2倍 / 3・4位:0倍）</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <span class="block text-[11px] text-yellow-300 font-bold mb-1">🥇 1位（3倍）</span>
+            <select id="firstRunnerSelect" class="w-full p-2 rounded text-gray-900 font-bold text-sm"></select>
+          </div>
+          <div>
+            <span class="block text-[11px] text-slate-300 font-bold mb-1">🥈 2位（2倍）</span>
+            <select id="secondRunnerSelect" class="w-full p-2 rounded text-gray-900 font-bold text-sm"></select>
+          </div>
         </div>
-        <p class="text-[11px] text-slate-400">※的中者は「投入pt × 倍率 - 投入pt」が加算され、ハズレは「-投入pt」が引かれます。</p>
+        <button onclick="settleRace()" class="w-full bg-rose-500 hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-lg text-sm">
+          この順位で精算を実行！
+        </button>
       </div>
 
-      <!-- 手動編集（もし当日メンバー変更があった時用） -->
+      <!-- 全レース終了後：借金の一括返済 -->
+      <div class="pt-3 border-t border-slate-700 space-y-2">
+        <label class="block text-xs text-amber-300 font-bold">💰 最終イベント：借金の一括返済</label>
+        <button onclick="repayAllDebts()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-lg text-sm">
+          全員の借金を返済させて最終順位を確定する！
+        </button>
+        <p class="text-[11px] text-slate-400">※全員の「保有ポイント − 借金」を計算し、借金を0ptに戻します。</p>
+      </div>
+
+      <!-- 手動編集 -->
       <details class="pt-2 border-t border-slate-700">
         <summary class="text-xs text-slate-400 cursor-pointer hover:text-slate-200">✏️ 当日メンバーを微調整する（必要なときだけ開く）</summary>
         <div class="mt-3 space-y-3">
@@ -144,11 +182,10 @@
     // ご自身のSupabase情報とパスワードに書き換えてください
     const SUPABASE_URL = 'https://edhcsdrlibopbxefoylr.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_gLyhO7ZzBli8vdOxxcHUTw_PHpUUET5';
-    const ADMIN_PASS = 'seulgi518';
+    const ADMIN_PASS = '123454321';
 
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // 画像の一覧表から作成したレースプリセット（ワンタップ切替用）
     const RACE_PRESETS = [
       {
         title: '第1レース（紫）',
@@ -209,12 +246,95 @@
       green:  { label: '緑', bg: 'bg-green-600',  border: 'border-green-400',  dot: 'bg-green-500',  btn: 'bg-green-600 hover:bg-green-500 border-green-400 text-white' }
     };
 
+    const STORAGE_PLAYER_KEY = 'keijin_my_player_id';
     let isAdmin = false;
     let playersCache = [];
     let currentRace = null;
     let predictionsCache = [];
 
-    // プリセットボタンを生成
+    function getMyPlayer() {
+      const savedId = localStorage.getItem(STORAGE_PLAYER_KEY);
+      if (!savedId) return null;
+      return playersCache.find(p => p.id === savedId) || null;
+    }
+
+    function logoutPlayer() {
+      if (!confirm('この端末のプレイヤー設定を解除しますか？')) return;
+      localStorage.removeItem(STORAGE_PLAYER_KEY);
+      renderMyProfile();
+    }
+
+    function renderMyProfile() {
+      const me = getMyPlayer();
+      const entrySec = document.getElementById('entrySection');
+      const profileSec = document.getElementById('myProfileSection');
+      const needMsg = document.getElementById('voteNeedEntryMsg');
+      const debtBadge = document.getElementById('myProfileDebt');
+      const borrowBox = document.getElementById('borrowBox');
+
+      if (me) {
+        entrySec.classList.add('hidden');
+        profileSec.classList.remove('hidden');
+        needMsg.classList.add('hidden');
+        document.getElementById('myProfileName').textContent = me.name;
+        document.getElementById('myProfilePoints').textContent = `${me.points} pt`;
+
+        const debt = me.debt || 0;
+        if (debt > 0) {
+          debtBadge.textContent = `借金: ${debt}pt`;
+          debtBadge.classList.remove('hidden');
+        } else {
+          debtBadge.classList.add('hidden');
+        }
+
+        if (me.points <= 0) {
+          borrowBox.classList.remove('hidden');
+        } else {
+          borrowBox.classList.add('hidden');
+        }
+      } else {
+        entrySec.classList.remove('hidden');
+        profileSec.classList.add('hidden');
+        needMsg.classList.remove('hidden');
+      }
+    }
+
+    // 0ptになった時の借金処理
+    async function borrowPoints(amount) {
+      const me = getMyPlayer();
+      if (!me) return;
+      if (me.points > 0) return alert('0ptになった時だけ借金できます！');
+      if (!confirm(`${amount}pt 借金しますか？（最後に返済して清算されます）`)) return;
+
+      const newDebt = (me.debt || 0) + amount;
+      const { error } = await supabaseClient
+        .from('players')
+        .update({ points: amount, debt: newDebt })
+        .eq('id', me.id);
+
+      if (error) return alert('借金エラー: ' + error.message);
+      alert(`${amount}pt 借りました！現在の合計借金：${newDebt}pt`);
+      fetchAll();
+    }
+
+    // 最終イベント：全員の借金を一括返済
+    async function repayAllDebts() {
+      const debtors = playersCache.filter(p => (p.debt || 0) > 0);
+      if (debtors.length === 0) return alert('借金している人はいません！');
+      if (!confirm(`${debtors.length}人の借金を一括返済させて最終順位を確定しますか？`)) return;
+
+      for (const p of debtors) {
+        const finalPoints = p.points - (p.debt || 0);
+        await supabaseClient
+          .from('players')
+          .update({ points: finalPoints, debt: 0 })
+          .eq('id', p.id);
+      }
+
+      alert('全員の借金返済が完了しました！最終ランキングを確認してください！');
+      fetchAll();
+    }
+
     function renderPresetButtons() {
       const container = document.getElementById('presetButtons');
       container.innerHTML = '';
@@ -228,7 +348,6 @@
       });
     }
 
-    // ワンタップでレースを切り替え
     async function switchRacePreset(index) {
       const preset = RACE_PRESETS[index];
       const { error } = await supabaseClient
@@ -245,7 +364,6 @@
       fetchAll();
     }
 
-    // 受付の開閉のみ切り替え
     async function setRaceOpen(isOpen) {
       const { error } = await supabaseClient
         .from('races')
@@ -255,7 +373,6 @@
       fetchAll();
     }
 
-    // 管理者モード切り替え
     function toggleAdminMode() {
       if (isAdmin) {
         isAdmin = false;
@@ -290,7 +407,6 @@
       }
     }
 
-    // 全体のデータ取得
     async function fetchAll() {
       const [playersRes, raceRes, predRes] = await Promise.all([
         supabaseClient.from('players').select('*').order('points', { ascending: false }),
@@ -307,12 +423,12 @@
     }
 
     function renderAll() {
+      renderMyProfile();
       renderRace();
       renderPredictions();
       renderRanking();
     }
 
-    // レース表示
     function renderRace() {
       if (!currentRace) return;
       document.getElementById('raceTitle').textContent = currentRace.title;
@@ -336,10 +452,12 @@
       const runnerSelect = document.getElementById('voteRunnerSelect');
       runnerSelect.innerHTML = '';
 
-      const winnerSelect = document.getElementById('winnerRunnerSelect');
-      winnerSelect.innerHTML = '';
+      const firstSelect = document.getElementById('firstRunnerSelect');
+      const secondSelect = document.getElementById('secondRunnerSelect');
+      firstSelect.innerHTML = '';
+      secondSelect.innerHTML = '';
 
-      runners.forEach(r => {
+      runners.forEach((r, idx) => {
         const st = COLOR_STYLES[r.color] || COLOR_STYLES.purple;
         const card = document.createElement('div');
         card.className = `p-3 rounded-lg border-2 ${st.border} ${st.bg} flex items-center justify-between shadow`;
@@ -357,22 +475,17 @@
         opt1.textContent = `[${st.label}] ${r.name}`;
         runnerSelect.appendChild(opt1);
 
-        const opt2 = document.createElement('option');
-        opt2.value = r.name;
-        opt2.textContent = `[${st.label}] ${r.name}`;
-        winnerSelect.appendChild(opt2);
-      });
+        const optF = document.createElement('option');
+        optF.value = r.name;
+        optF.textContent = `[${st.label}] ${r.name}`;
+        firstSelect.appendChild(optF);
 
-      const playerSelect = document.getElementById('votePlayerSelect');
-      const prevVal = playerSelect.value;
-      playerSelect.innerHTML = '';
-      playersCache.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = `${p.name} (${p.points}pt)`;
-        playerSelect.appendChild(opt);
+        const optS = document.createElement('option');
+        optS.value = r.name;
+        optS.textContent = `[${st.label}] ${r.name}`;
+        if (idx === 1) optS.selected = true;
+        secondSelect.appendChild(optS);
       });
-      if (prevVal) playerSelect.value = prevVal;
     }
 
     function getRunnerTotalPoints(runnerName) {
@@ -381,7 +494,6 @@
         .reduce((sum, pr) => sum + pr.points, 0);
     }
 
-    // 予想一覧表示
     function renderPredictions() {
       const list = document.getElementById('predictionsList');
       list.innerHTML = '';
@@ -406,7 +518,6 @@
       });
     }
 
-    // ランキング表示
     function renderRanking() {
       const listEl = document.getElementById('rankingList');
       listEl.innerHTML = '';
@@ -415,6 +526,10 @@
         if (index === 0) badge = '🥇';
         if (index === 1) badge = '🥈';
         if (index === 2) badge = '🥉';
+
+        const debtHtml = (player.debt || 0) > 0
+          ? `<span class="text-xs font-bold text-rose-300 bg-rose-950/80 border border-rose-500/50 px-2 py-0.5 rounded-full">借金 ${player.debt}pt</span>`
+          : '';
 
         const adminBtns = isAdmin ? `
           <div class="flex flex-wrap gap-1 justify-end mt-2 md:mt-0">
@@ -429,10 +544,11 @@
         const card = document.createElement('div');
         card.className = 'bg-emerald-900/80 border border-emerald-700 p-3.5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-2';
         card.innerHTML = `
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
             <span class="text-xl font-extrabold w-10 text-center">${badge}</span>
             <span class="text-lg font-bold">${player.name}</span>
             <span class="text-xl font-mono font-extrabold text-yellow-400">${player.points} pt</span>
+            ${debtHtml}
           </div>
           ${adminBtns}
         `;
@@ -440,32 +556,37 @@
       });
     }
 
-    // 参加者を追加
     async function addPlayer() {
       const nameInput = document.getElementById('playerName');
       const name = nameInput.value.trim();
       if (!name) return alert('名前を入力してください！');
 
-      const { error } = await supabaseClient.from('players').insert([{ name, points: 100 }]);
+      const { data, error } = await supabaseClient
+        .from('players')
+        .insert([{ name, points: 100, debt: 0 }])
+        .select()
+        .single();
+
       if (error) return alert('追加エラー: ' + error.message);
+
+      if (data && data.id) {
+        localStorage.setItem(STORAGE_PLAYER_KEY, data.id);
+      }
 
       nameInput.value = '';
       alert(`${name}さん、エントリー完了！（初期ポイント 100pt）`);
       fetchAll();
     }
 
-    // 予想を送信
     async function submitPrediction() {
-      const playerId = document.getElementById('votePlayerSelect').value;
+      const player = getMyPlayer();
+      if (!player) return alert('先に上のエントリーから名前を登録してください！');
+
       const runnerRaw = document.getElementById('voteRunnerSelect').value;
       const pts = parseInt(document.getElementById('votePointsInput').value, 10);
 
-      if (!playerId) return alert('先にエントリーして名前を選んでください！');
       if (!runnerRaw) return alert('予想する対象がありません！');
       if (isNaN(pts) || pts <= 0) return alert('1以上のポイントを入力してください！');
-
-      const player = playersCache.find(p => p.id === playerId);
-      if (!player) return;
       if (pts > player.points) return alert(`保有ポイント（${player.points}pt）を超えています！`);
 
       const runner = JSON.parse(runnerRaw);
@@ -480,11 +601,10 @@
       if (error) return alert('送信エラー: ' + error.message);
 
       document.getElementById('votePointsInput').value = '';
-      alert(`${player.name}さんの予想（${runner.name} に ${pts}pt）を受け付けました！`);
+      alert(`${runner.name} に ${pts}pt の予想を受け付けました！`);
       fetchAll();
     }
 
-    // 手動微調整エディタ
     function populateAdminRaceEditor() {
       if (!currentRace) return;
       document.getElementById('adminRaceTitle').value = currentRace.title;
@@ -537,19 +657,23 @@
       fetchAll();
     }
 
-    // 結果発表・自動精算
     async function settleRace() {
-      const winnerName = document.getElementById('winnerRunnerSelect').value;
-      const multiplier = parseInt(document.getElementById('winnerMultiplier').value, 10);
-      if (!winnerName) return alert('1位の出場者を選んでください！');
+      const firstName = document.getElementById('firstRunnerSelect').value;
+      const secondName = document.getElementById('secondRunnerSelect').value;
+
+      if (!firstName || !secondName) return alert('1位と2位の両方を選んでください！');
+      if (firstName === secondName) return alert('1位と2位に同じ人は選べません！');
       if (predictionsCache.length === 0) return alert('精算する予想がありません！');
-      if (!confirm(`1位を「${winnerName}」（${multiplier}倍）で精算しますか？`)) return;
+
+      if (!confirm(`1位「${firstName}」（3倍）、2位「${secondName}」（2倍）、その他（0倍）で精算しますか？`)) return;
 
       const diffMap = {};
       predictionsCache.forEach(pr => {
-        const diff = (pr.runner_name === winnerName)
-          ? (pr.points * multiplier - pr.points)
-          : -pr.points;
+        let multiplier = 0;
+        if (pr.runner_name === firstName) multiplier = 3;
+        else if (pr.runner_name === secondName) multiplier = 2;
+
+        const diff = (pr.points * multiplier) - pr.points;
         diffMap[pr.player_id] = (diffMap[pr.player_id] || 0) + diff;
       });
 
@@ -579,7 +703,6 @@
       fetchAll();
     }
 
-    // 初期読み込み & リアルタイム更新
     fetchAll();
     supabaseClient
       .channel('realtime-keijin')
