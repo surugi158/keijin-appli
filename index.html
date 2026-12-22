@@ -11,16 +11,22 @@
 <body class="bg-emerald-950 text-white min-h-screen p-4 md:p-8 font-sans">
   <div class="max-w-4xl mx-auto">
     <!-- ヘッダー -->
-    <header class="text-center mb-8 border-b border-emerald-700 pb-4">
-      <h1 class="text-4xl font-extrabold tracking-wider text-yellow-400 drop-shadow">
-        🏇 競人（KEIJIN）グランプリ
-      </h1>
-      <p class="text-emerald-200 mt-2">リアルタイム・ポイント＆ランキングボード</p>
+    <header class="flex flex-col md:flex-row justify-between items-center mb-8 border-b border-emerald-700 pb-4 gap-4">
+      <div class="text-center md:text-left">
+        <h1 class="text-3xl md:text-4xl font-extrabold tracking-wider text-yellow-400 drop-shadow">
+          🏇 競人（KEIJIN）グランプリ
+        </h1>
+        <p class="text-emerald-200 mt-1 text-sm md:text-base">リアルタイム・ポイント＆ランキングボード</p>
+      </div>
+      <button id="adminToggleBtn" onclick="toggleAdminMode()"
+        class="bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 text-sm font-bold px-4 py-2 rounded-lg transition">
+        🔒 管理者モード: OFF
+      </button>
     </header>
 
-    <!-- 参加者追加フォーム -->
-    <div class="bg-emerald-900/80 p-4 rounded-xl shadow-lg mb-8 border border-emerald-700">
-      <h2 class="text-lg font-bold mb-3 text-yellow-300">➕ 新しい参加者を追加</h2>
+    <!-- 参加者追加フォーム（管理者モード時のみ表示） -->
+    <div id="adminAddPanel" class="hidden bg-emerald-900/80 p-4 rounded-xl shadow-lg mb-8 border border-yellow-500/50">
+      <h2 class="text-lg font-bold mb-3 text-yellow-300">➕ 新しい参加者を追加（管理者用）</h2>
       <div class="flex gap-2">
         <input type="text" id="playerName" placeholder="名前を入力（例：たろう）"
           class="flex-1 p-2.5 rounded-lg text-gray-900 font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400">
@@ -47,10 +53,48 @@
   </div>
 
   <script>
-    // ★ここにあなたのSupabaseのURLとKeyを入れてあります！★
+    // ★あなたのSupabaseのURLとKey★
     const SUPABASE_URL = 'https://edhcsdrlibopbxefoylr.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_gLyhO7ZzBli8vdOxxcHUTw_PHpUUET5';
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ★管理者パスワード（好きなものに変えてOK）★
+    const ADMIN_PASS = 'Seulgi518';
+    let isAdmin = false;
+
+    // 管理者モードの切り替え
+    function toggleAdminMode() {
+      if (isAdmin) {
+        isAdmin = false;
+      } else {
+        const input = prompt('管理者パスワードを入力してください:');
+        if (input === ADMIN_PASS) {
+          isAdmin = true;
+        } else if (input !== null) {
+          alert('パスワードが違います！');
+          return;
+        } else {
+          return;
+        }
+      }
+      updateAdminUI();
+      fetchPlayers();
+    }
+
+    // 管理者モードの見た目切り替え
+    function updateAdminUI() {
+      const btn = document.getElementById('adminToggleBtn');
+      const addPanel = document.getElementById('adminAddPanel');
+      if (isAdmin) {
+        btn.textContent = '🔓 管理者モード: ON';
+        btn.className = 'bg-yellow-400 hover:bg-yellow-300 text-emerald-950 text-sm font-bold px-4 py-2 rounded-lg transition';
+        addPanel.classList.remove('hidden');
+      } else {
+        btn.textContent = '🔒 管理者モード: OFF';
+        btn.className = 'bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 text-sm font-bold px-4 py-2 rounded-lg transition';
+        addPanel.classList.add('hidden');
+      }
+    }
 
     // データを取得してランキング表示
     async function fetchPlayers() {
@@ -68,4 +112,85 @@
       listEl.innerHTML = '';
 
       if (data.length === 0) {
-        listEl
+        listEl.innerHTML = '<p class="text-center text-emerald-300 py-4">まだ参加者がいません。管理者モードをONにして追加してください！</p>';
+        return;
+      }
+
+      data.forEach((player, index) => {
+        const rank = index + 1;
+        let badge = `${rank}位`;
+        let bgClass = 'bg-emerald-800/70';
+        if (rank === 1) { badge = '🥇 1位'; bgClass = 'bg-yellow-500/20 border border-yellow-400'; }
+        if (rank === 2) { badge = '🥈 2位'; bgClass = 'bg-gray-300/20 border border-gray-300'; }
+        if (rank === 3) { badge = '🥉 3位'; bgClass = 'bg-amber-600/20 border border-amber-500'; }
+
+        // 管理者モードの時だけ操作ボタンを表示
+        const adminButtons = isAdmin ? `
+          <div class="flex flex-wrap gap-2 justify-center">
+            <button onclick="updatePoints('${player.id}', ${player.points}, 100)" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded font-bold text-sm">+100</button>
+            <button onclick="updatePoints('${player.id}', ${player.points}, 500)" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded font-bold text-sm">+500</button>
+            <button onclick="updatePoints('${player.id}', ${player.points}, -100)" class="bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded font-bold text-sm">-100</button>
+            <button onclick="customPoints('${player.id}', ${player.points}, '${player.name}')" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded font-bold text-sm">自由入力</button>
+            <button onclick="deletePlayer('${player.id}', '${player.name}')" class="bg-gray-700 hover:bg-gray-600 px-2.5 py-1.5 rounded text-xs ml-2">削除</button>
+          </div>
+        ` : '';
+
+        const card = document.createElement('div');
+        card.className = `${bgClass} p-4 rounded-xl flex flex-col md:flex-row justify-between items-center gap-4`;
+        card.innerHTML = `
+          <div class="flex items-center gap-4 w-full md:w-auto">
+            <span class="text-xl font-extrabold w-16 text-center">${badge}</span>
+            <div>
+              <div class="text-xl font-bold">${player.name}</div>
+              <div class="text-2xl font-mono font-bold text-yellow-300">${player.points.toLocaleString()} pt</div>
+            </div>
+          </div>
+          ${adminButtons}
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    // 参加者を追加
+    async function addPlayer() {
+      const nameInput = document.getElementById('playerName');
+      const name = nameInput.value.trim();
+      if (!name) return alert('名前を入力してください');
+
+      const { error } = await supabaseClient.from('players').insert([{ name, points: 1000 }]);
+      if (error) return alert('追加エラー: ' + error.message);
+
+      nameInput.value = '';
+      fetchPlayers();
+    }
+
+    // ポイントを増減
+    async function updatePoints(id, currentPoints, diff) {
+      const newPoints = currentPoints + diff;
+      const { error } = await supabaseClient.from('players').update({ points: newPoints }).eq('id', id);
+      if (error) return alert('更新エラー: ' + error.message);
+      fetchPlayers();
+    }
+
+    // 自由入力でポイント増減（マイナスもOK）
+    async function customPoints(id, currentPoints, name) {
+      const input = prompt(`${name} さんのポイント増減を入力してください\n（例：300 または -200）`);
+      if (input === null || input.trim() === '') return;
+      const diff = parseInt(input, 10);
+      if (isNaN(diff)) return alert('数字を入力してください');
+      updatePoints(id, currentPoints, diff);
+    }
+
+    // 参加者を削除
+    async function deletePlayer(id, name) {
+      if (!confirm(`${name} さんを削除しますか？`)) return;
+      const { error } = await supabaseClient.from('players').delete().eq('id', id);
+      if (error) return alert('削除エラー: ' + error.message);
+      fetchPlayers();
+    }
+
+    // 初期読み込み
+    fetchPlayers();
+  </script>
+</body>
+</html>
