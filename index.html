@@ -56,8 +56,8 @@
       </div>
     </section>
 
-    <!-- 現在のレース & 投票エリア -->
-    <section class="bg-emerald-900/90 p-5 rounded-xl border-2 border-yellow-400/70 shadow-xl space-y-4">
+    <!-- 現在のレース & 投票エリア（最初は非表示） -->
+    <section id="raceSection" class="bg-emerald-900/90 p-5 rounded-xl border-2 border-yellow-400/70 shadow-xl space-y-4 hidden">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <span class="text-xs uppercase tracking-widest text-emerald-300">CURRENT RACE</span>
@@ -96,6 +96,12 @@
       </div>
     </section>
 
+    <!-- 待機中メッセージ（最初はこれが表示される） -->
+    <section id="raceWaitingSection" class="bg-emerald-900/60 p-8 rounded-xl border border-emerald-700 text-center space-y-2">
+      <p class="text-xl font-extrabold text-yellow-300">⏳ ただいま準備中...</p>
+      <p class="text-sm text-emerald-200">レースが始まるまでこのままお待ちください！</p>
+    </section>
+
     <!-- 管理者専用：ワンタップ切替＆精算パネル -->
     <section id="adminRacePanel" class="bg-slate-900/90 p-5 rounded-xl border border-rose-500/70 shadow-xl space-y-5 hidden">
       <h2 class="text-lg font-bold text-rose-400">🛠 管理者用：レース切替＆精算</h2>
@@ -106,7 +112,7 @@
         <div id="presetButtons" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
       </div>
 
-      <!-- 受付締切・リセット -->
+      <!-- 受付締切・準備中に戻す・リセット -->
       <div class="flex flex-wrap gap-2">
         <button onclick="setRaceOpen(true)" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2 rounded-lg text-sm">
           🟢 受付を再開
@@ -114,7 +120,10 @@
         <button onclick="setRaceOpen(false)" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-2 rounded-lg text-sm">
           🔴 受付を締切
         </button>
-        <button onclick="clearPredictions()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2 rounded-lg text-sm">
+        <button onclick="hideRaceToWaiting()" class="bg-slate-600 hover:bg-slate-500 text-white font-bold px-3 py-2 rounded-lg text-sm">
+          ⏳ 準備中に戻す
+        </button>
+        <button onclick="clearPredictions()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-3 py-2 rounded-lg text-sm">
           予想をリセット
         </button>
       </div>
@@ -179,7 +188,6 @@
   </div>
 
   <script>
-    // ご自身のSupabase情報とパスワードに書き換えてください
     const SUPABASE_URL = 'https://edhcsdrlibopbxefoylr.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_gLyhO7ZzBli8vdOxxcHUTw_PHpUUET5';
     const ADMIN_PASS = '123454321';
@@ -373,6 +381,17 @@
       fetchAll();
     }
 
+    // 準備中に戻す（全員の画面からレースを隠す）
+    async function hideRaceToWaiting() {
+      if (!confirm('全員の画面を「ただいま準備中...」に戻しますか？')) return;
+      const { error } = await supabaseClient
+        .from('races')
+        .update({ title: '準備中', runners: [], is_open: false, updated_at: new Date().toISOString() })
+        .eq('id', 1);
+      if (error) return alert('更新エラー: ' + error.message);
+      fetchAll();
+    }
+
     function toggleAdminMode() {
       if (isAdmin) {
         isAdmin = false;
@@ -431,6 +450,21 @@
 
     function renderRace() {
       if (!currentRace) return;
+
+      const raceSec = document.getElementById('raceSection');
+      const waitSec = document.getElementById('raceWaitingSection');
+      const runners = Array.isArray(currentRace.runners) ? currentRace.runners : [];
+
+      // まだレースがセットされていない（準備中）とき
+      if (!currentRace.is_open && runners.length === 0) {
+        raceSec.classList.add('hidden');
+        waitSec.classList.remove('hidden');
+        return;
+      } else {
+        raceSec.classList.remove('hidden');
+        waitSec.classList.add('hidden');
+      }
+
       document.getElementById('raceTitle').textContent = currentRace.title;
       const badge = document.getElementById('raceStatusBadge');
       const voteForm = document.getElementById('voteForm');
@@ -445,7 +479,6 @@
         voteForm.classList.add('hidden');
       }
 
-      const runners = Array.isArray(currentRace.runners) ? currentRace.runners : [];
       const grid = document.getElementById('runnersGrid');
       grid.innerHTML = '';
 
