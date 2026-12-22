@@ -5,34 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>競人（けいじん）ポイント管理＆ランキング</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Supabase JS SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-emerald-950 text-white min-h-screen p-4 md:p-8 font-sans">
   <div class="max-w-4xl mx-auto">
     <!-- ヘッダー -->
-    <header class="flex flex-col md:flex-row justify-between items-center mb-8 border-b border-emerald-700 pb-4 gap-4">
+    <header class="flex flex-col md:flex-row justify-between items-center mb-6 border-b border-emerald-700 pb-4 gap-4">
       <div class="text-center md:text-left">
         <h1 class="text-3xl md:text-4xl font-extrabold tracking-wider text-yellow-400 drop-shadow">
           🏇 競人（KEIJIN）グランプリ
         </h1>
-        <p class="text-emerald-200 mt-1 text-sm md:text-base">リアルタイム・ポイント＆ランキングボード</p>
+        <p class="text-emerald-200 mt-1 text-sm md:text-base">全5レース勝負！リアルタイム・ランキングボード</p>
       </div>
-      <button id="adminToggleBtn" onclick="toggleAdminMode()"
-        class="bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 text-sm font-bold px-4 py-2 rounded-lg transition">
-        🔒 管理者モード: OFF
-      </button>
+      <div class="flex items-center gap-3">
+        <button id="adminToggleBtn" onclick="toggleAdminMode()"
+          class="bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 text-sm font-bold px-4 py-2 rounded-lg transition">
+          🔒 管理者モード: OFF
+        </button>
+      </div>
     </header>
 
-    <!-- 参加者追加フォーム（管理者モード時のみ表示） -->
-    <div id="adminAddPanel" class="hidden bg-emerald-900/80 p-4 rounded-xl shadow-lg mb-8 border border-yellow-500/50">
-      <h2 class="text-lg font-bold mb-3 text-yellow-300">➕ 新しい参加者を追加（管理者用）</h2>
+    <!-- ルール早見表 -->
+    <div class="bg-emerald-900/60 border border-emerald-700 rounded-xl p-3 md:p-4 mb-6 text-xs md:text-sm text-emerald-100 grid grid-cols-1 md:grid-cols-2 gap-2">
+      <div><span class="text-yellow-300 font-bold">【初期ポイント】</span> 全員 100 pt ／ 全5レース</div>
+      <div><span class="text-yellow-300 font-bold">【賭け配当】</span> 1位: 3倍 ／ 2位: 2倍 ／ 3・4位: 0倍</div>
+      <div class="md:col-span-2"><span class="text-yellow-300 font-bold">【走った人ボーナス】</span> 1位: +50 ／ 2位: +30 ／ 3位: -10 ／ 4位: -20</div>
+    </div>
+
+    <!-- 参加者追加フォーム（誰でもいつでも参加OK） -->
+    <div id="entryPanel" class="bg-emerald-900/80 p-4 rounded-xl shadow-lg mb-6 border border-yellow-500/50">
+      <h2 class="text-lg font-bold mb-3 text-yellow-300">➕ エントリー（名前を入れて参加しよう！）</h2>
       <div class="flex gap-2">
         <input type="text" id="playerName" placeholder="名前を入力（例：たろう）"
           class="flex-1 p-2.5 rounded-lg text-gray-900 font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400">
         <button onclick="addPlayer()"
           class="bg-yellow-400 hover:bg-yellow-300 text-emerald-950 font-bold px-6 py-2.5 rounded-lg transition">
-          登録
+          参加する
         </button>
       </div>
     </div>
@@ -41,7 +49,7 @@
     <div class="bg-emerald-900/80 p-4 md:p-6 rounded-xl shadow-lg border border-emerald-700">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-2xl font-bold text-white">🏆 現在のランキング</h2>
-        <button onclick="fetchPlayers()" class="text-sm bg-emerald-700 hover:bg-emerald-600 px-3 py-1 rounded">
+        <button onclick="fetchPlayers()" class="text-sm bg-emerald-700 hover:bg-emerald-600 px-3 py-1.5 rounded font-bold">
           🔄 最新に更新
         </button>
       </div>
@@ -59,7 +67,7 @@
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     // ★管理者パスワード（好きなものに変えてOK）★
-    const ADMIN_PASS = 'Seulgi518';
+    const ADMIN_PASS = '1234';
     let isAdmin = false;
 
     // 管理者モードの切り替え
@@ -81,18 +89,14 @@
       fetchPlayers();
     }
 
-    // 管理者モードの見た目切り替え
     function updateAdminUI() {
       const btn = document.getElementById('adminToggleBtn');
-      const addPanel = document.getElementById('adminAddPanel');
       if (isAdmin) {
         btn.textContent = '🔓 管理者モード: ON';
         btn.className = 'bg-yellow-400 hover:bg-yellow-300 text-emerald-950 text-sm font-bold px-4 py-2 rounded-lg transition';
-        addPanel.classList.remove('hidden');
       } else {
         btn.textContent = '🔒 管理者モード: OFF';
         btn.className = 'bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 text-sm font-bold px-4 py-2 rounded-lg transition';
-        addPanel.classList.add('hidden');
       }
     }
 
@@ -112,7 +116,7 @@
       listEl.innerHTML = '';
 
       if (data.length === 0) {
-        listEl.innerHTML = '<p class="text-center text-emerald-300 py-4">まだ参加者がいません。管理者モードをONにして追加してください！</p>';
+        listEl.innerHTML = '<p class="text-center text-emerald-300 py-4">まだ参加者がいません。上のフォームから参加してね！</p>';
         return;
       }
 
@@ -126,12 +130,24 @@
 
         // 管理者モードの時だけ操作ボタンを表示
         const adminButtons = isAdmin ? `
-          <div class="flex flex-wrap gap-2 justify-center">
-            <button onclick="updatePoints('${player.id}', ${player.points}, 100)" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded font-bold text-sm">+100</button>
-            <button onclick="updatePoints('${player.id}', ${player.points}, 500)" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded font-bold text-sm">+500</button>
-            <button onclick="updatePoints('${player.id}', ${player.points}, -100)" class="bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded font-bold text-sm">-100</button>
-            <button onclick="customPoints('${player.id}', ${player.points}, '${player.name}')" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded font-bold text-sm">自由入力</button>
-            <button onclick="deletePlayer('${player.id}', '${player.name}')" class="bg-gray-700 hover:bg-gray-600 px-2.5 py-1.5 rounded text-xs ml-2">削除</button>
+          <div class="flex flex-col gap-2 w-full md:w-auto">
+            <!-- 賭け精算 -->
+            <div class="flex flex-wrap gap-1.5 justify-center md:justify-end">
+              <span class="text-xs text-emerald-300 self-center mr-1">賭け:</span>
+              <button onclick="settleBet('${player.id}', ${player.points}, '${player.name}', 3)" class="bg-amber-500 hover:bg-amber-400 text-emerald-950 px-2.5 py-1 rounded font-bold text-xs">1位(3倍)</button>
+              <button onclick="settleBet('${player.id}', ${player.points}, '${player.name}', 2)" class="bg-sky-500 hover:bg-sky-400 text-emerald-950 px-2.5 py-1 rounded font-bold text-xs">2位(2倍)</button>
+              <button onclick="settleBet('${player.id}', ${player.points}, '${player.name}', 0)" class="bg-gray-500 hover:bg-gray-400 text-white px-2.5 py-1 rounded font-bold text-xs">3・4位(0倍)</button>
+            </div>
+            <!-- 走った人ボーナス＆自由入力 -->
+            <div class="flex flex-wrap gap-1.5 justify-center md:justify-end">
+              <span class="text-xs text-emerald-300 self-center mr-1">走者:</span>
+              <button onclick="updatePoints('${player.id}', ${player.points}, 50)" class="bg-blue-600 hover:bg-blue-500 px-2 py-1 rounded font-bold text-xs">1位+50</button>
+              <button onclick="updatePoints('${player.id}', ${player.points}, 30)" class="bg-blue-600 hover:bg-blue-500 px-2 py-1 rounded font-bold text-xs">2位+30</button>
+              <button onclick="updatePoints('${player.id}', ${player.points}, -10)" class="bg-red-600 hover:bg-red-500 px-2 py-1 rounded font-bold text-xs">3位-10</button>
+              <button onclick="updatePoints('${player.id}', ${player.points}, -20)" class="bg-red-600 hover:bg-red-500 px-2 py-1 rounded font-bold text-xs">4位-20</button>
+              <button onclick="customPoints('${player.id}', ${player.points}, '${player.name}')" class="bg-emerald-600 hover:bg-emerald-500 px-2 py-1 rounded font-bold text-xs">自由</button>
+              <button onclick="deletePlayer('${player.id}', '${player.name}')" class="bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded text-xs">削除</button>
+            </div>
           </div>
         ` : '';
 
@@ -151,20 +167,39 @@
       });
     }
 
-    // 参加者を追加
+    // 参加者を追加（初期ポイント 100pt）
     async function addPlayer() {
       const nameInput = document.getElementById('playerName');
       const name = nameInput.value.trim();
       if (!name) return alert('名前を入力してください');
 
-      const { error } = await supabaseClient.from('players').insert([{ name, points: 1000 }]);
+      const { error } = await supabaseClient.from('players').insert([{ name, points: 100 }]);
       if (error) return alert('追加エラー: ' + error.message);
 
       nameInput.value = '';
+      alert(`${name} さん、エントリー完了！（初期ポイント 100pt）`);
       fetchPlayers();
     }
 
-    // ポイントを増減
+    // 賭け精算（1位3倍 / 2位2倍 / 3・4位0倍）
+    async function settleBet(id, currentPoints, name, multiplier) {
+      const label = multiplier === 3 ? '1位（3倍）' : multiplier === 2 ? '2位（2倍）' : '3・4位（没収）';
+      const input = prompt(`${name} さんの賭け結果：【${label}】\n賭けたポイント数を入力してください:`);
+      if (input === null || input.trim() === '') return;
+
+      const bet = parseInt(input, 10);
+      if (isNaN(bet) || bet <= 0) return alert('1以上の数字を入力してください');
+
+      // 現在のポイント - 賭けた分 + (賭けた分 × 倍率)
+      const diff = (bet * multiplier) - bet;
+      const newPoints = currentPoints + diff;
+
+      const { error } = await supabaseClient.from('players').update({ points: newPoints }).eq('id', id);
+      if (error) return alert('更新エラー: ' + error.message);
+      fetchPlayers();
+    }
+
+    // ポイントを増減（走者ボーナス用）
     async function updatePoints(id, currentPoints, diff) {
       const newPoints = currentPoints + diff;
       const { error } = await supabaseClient.from('players').update({ points: newPoints }).eq('id', id);
@@ -172,9 +207,9 @@
       fetchPlayers();
     }
 
-    // 自由入力でポイント増減（マイナスもOK）
+    // 自由入力でポイント増減
     async function customPoints(id, currentPoints, name) {
-      const input = prompt(`${name} さんのポイント増減を入力してください\n（例：300 または -200）`);
+      const input = prompt(`${name} さんのポイント増減を入力してください\n（例：20 または -15）`);
       if (input === null || input.trim() === '') return;
       const diff = parseInt(input, 10);
       if (isNaN(diff)) return alert('数字を入力してください');
