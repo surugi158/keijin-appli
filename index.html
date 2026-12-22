@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>競人（けいじん）ポイント管理＆ランキング</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-emerald-950 text-white min-h-screen p-4 md:p-8 font-sans">
+  <div class="max-w-4xl mx-auto">
+    <!-- ヘッダー -->
+    <header class="text-center mb-8 border-b border-emerald-700 pb-4">
+      <h1 class="text-4xl font-extrabold tracking-wider text-yellow-400 drop-shadow">
+        🏇 競人（KEIJIN）グランプリ
+      </h1>
+      <p class="text-emerald-200 mt-2">リアルタイム・ポイント＆ランキングボード</p>
+    </header>
+
+    <!-- 参加者追加フォーム -->
+    <div class="bg-emerald-900/80 p-4 rounded-xl shadow-lg mb-8 border border-emerald-700">
+      <h2 class="text-lg font-bold mb-3 text-yellow-300">➕ 新しい参加者を追加</h2>
+      <div class="flex gap-2">
+        <input type="text" id="playerName" placeholder="名前を入力（例：たろう）"
+          class="flex-1 p-2.5 rounded-lg text-gray-900 font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400">
+        <button onclick="addPlayer()"
+          class="bg-yellow-400 hover:bg-yellow-300 text-emerald-950 font-bold px-6 py-2.5 rounded-lg transition">
+          登録
+        </button>
+      </div>
+    </div>
+
+    <!-- ランキング＆操作パネル -->
+    <div class="bg-emerald-900/80 p-4 md:p-6 rounded-xl shadow-lg border border-emerald-700">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-bold text-white">🏆 現在のランキング</h2>
+        <button onclick="fetchPlayers()" class="text-sm bg-emerald-700 hover:bg-emerald-600 px-3 py-1 rounded">
+          🔄 最新に更新
+        </button>
+      </div>
+
+      <div id="rankingList" class="space-y-3">
+        <p class="text-center text-emerald-300 py-4">読み込み中...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ★ここにあなたのSupabaseのURLとKeyを入れてあります！★
+    const SUPABASE_URL = 'https://edhcsdrlibopbxefoylr.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_gLyhO7ZzBli8vdOxxcHUTw_PHpUUET5';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // データを取得してランキング表示
+    async function fetchPlayers() {
+      const { data, error } = await supabaseClient
+        .from('players')
+        .select('*')
+        .order('points', { ascending: false });
+
+      if (error) {
+        alert('データ取得エラー: ' + error.message);
+        return;
+      }
+
+      const listEl = document.getElementById('rankingList');
+      listEl.innerHTML = '';
+
+      if (data.length === 0) {
+        listEl
