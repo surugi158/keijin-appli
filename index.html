@@ -523,22 +523,6 @@
       if (prevSecondVal && Array.from(secondSelect.options).some(o => o.value === prevSecondVal)) {
         secondSelect.value = prevSecondVal;
       }
-
-      // 自分がすでに投票済みかどうかでボタン表示を切り替え
-      const me = getMyPlayer();
-      const hasVoted = me && predictionsCache.some(pr => pr.player_id === me.id);
-      const submitBtn = document.getElementById('submitVoteBtn');
-      if (submitBtn) {
-        if (hasVoted) {
-          submitBtn.disabled = true;
-          submitBtn.textContent = '✅ このレースは予想済みです';
-          submitBtn.className = 'w-full bg-emerald-700 text-emerald-200 font-extrabold py-2.5 rounded-lg cursor-not-allowed';
-        } else {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'この内容で予想する！';
-          submitBtn.className = 'w-full bg-yellow-400 hover:bg-yellow-300 text-emerald-950 font-extrabold py-2.5 rounded-lg transition';
-        }
-      }
     }
 
     function getRunnerTotalPoints(runnerName) {
@@ -634,11 +618,6 @@
     async function submitPrediction() {
       const player = getMyPlayer();
       if (!player) return alert('先に上のエントリーから名前を登録してください！');
-
-      const alreadyVoted = predictionsCache.some(pr => pr.player_id === player.id);
-      if (alreadyVoted) {
-        return alert('このレースはすでに予想済みです！（1人1回まで）');
-      }
 
       const runnerRaw = document.getElementById('voteRunnerSelect').value;
       const pts = parseInt(document.getElementById('votePointsInput').value, 10);
