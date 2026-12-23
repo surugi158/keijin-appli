@@ -56,7 +56,7 @@
       </div>
     </section>
 
-    <!-- 現在のレース & 投票エリア -->
+    <!-- 現在のレース & 投票エリア（最初は非表示） -->
     <section id="raceSection" class="bg-emerald-900/90 p-5 rounded-xl border-2 border-yellow-400/70 shadow-xl space-y-4 hidden">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -78,13 +78,13 @@
 
       <!-- 参加者用：投票フォーム -->
       <div id="voteForm" class="bg-emerald-950/70 p-4 rounded-lg border border-emerald-700 space-y-3 hidden">
-        <h3 class="text-sm font-bold text-yellow-300">🎯 予想を送信（1人1回まで）</h3>
+        <h3 class="text-sm font-bold text-yellow-300">🎯 予想を送信</h3>
         <p id="voteNeedEntryMsg" class="text-xs text-rose-300 hidden">※先に上の「エントリー」で名前を登録してください！</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <select id="voteRunnerSelect" class="p-2.5 rounded text-gray-900 font-bold text-sm"></select>
           <input id="votePointsInput" type="number" min="1" placeholder="ポイント数" class="p-2.5 rounded text-gray-900 font-bold text-sm" />
         </div>
-        <button id="submitVoteBtn" onclick="submitPrediction()" class="w-full bg-yellow-400 hover:bg-yellow-300 text-emerald-950 font-extrabold py-2.5 rounded-lg transition">
+        <button onclick="submitPrediction()" class="w-full bg-yellow-400 hover:bg-yellow-300 text-emerald-950 font-extrabold py-2.5 rounded-lg transition">
           この内容で予想する！
         </button>
       </div>
@@ -96,21 +96,23 @@
       </div>
     </section>
 
-    <!-- 待機中メッセージ -->
+    <!-- 待機中メッセージ（最初はこれが表示される） -->
     <section id="raceWaitingSection" class="bg-emerald-900/60 p-8 rounded-xl border border-emerald-700 text-center space-y-2">
       <p class="text-xl font-extrabold text-yellow-300">⏳ ただいま準備中...</p>
       <p class="text-sm text-emerald-200">レースが始まるまでこのままお待ちください！</p>
     </section>
 
-    <!-- 管理者専用パネル -->
+    <!-- 管理者専用：ワンタップ切替＆精算パネル -->
     <section id="adminRacePanel" class="bg-slate-900/90 p-5 rounded-xl border border-rose-500/70 shadow-xl space-y-5 hidden">
       <h2 class="text-lg font-bold text-rose-400">🛠 管理者用：レース切替＆精算</h2>
 
+      <!-- ワンタップ切替ボタン -->
       <div class="space-y-2">
         <label class="block text-xs text-slate-300 font-bold">⚡ ワンタップでレースを切り替え（即座に受付開始になります）</label>
         <div id="presetButtons" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
       </div>
 
+      <!-- 受付締切・準備中に戻す・リセット -->
       <div class="flex flex-wrap gap-2">
         <button onclick="setRaceOpen(true)" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2 rounded-lg text-sm">
           🟢 受付を再開
@@ -126,6 +128,7 @@
         </button>
       </div>
 
+      <!-- 勝敗精算（1位＝3倍、2位＝2倍、3・4位＝0倍） -->
       <div class="pt-3 border-t border-slate-700 space-y-3">
         <label class="block text-xs text-rose-300 font-bold">🏁 結果発表・自動精算（1位:3倍 / 2位:2倍 / 3・4位:0倍）</label>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -143,6 +146,7 @@
         </button>
       </div>
 
+      <!-- 全レース終了後：借金の一括返済 -->
       <div class="pt-3 border-t border-slate-700 space-y-2">
         <label class="block text-xs text-amber-300 font-bold">💰 最終イベント：借金の一括返済</label>
         <button onclick="repayAllDebts()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-lg text-sm">
@@ -151,6 +155,7 @@
         <p class="text-[11px] text-slate-400">※全員の「保有ポイント − 借金」を計算し、借金を0ptに戻します。</p>
       </div>
 
+      <!-- 手動編集 -->
       <details class="pt-2 border-t border-slate-700">
         <summary class="text-xs text-slate-400 cursor-pointer hover:text-slate-200">✏️ 当日メンバーを微調整する（必要なときだけ開く）</summary>
         <div class="mt-3 space-y-3">
@@ -197,7 +202,7 @@
           { name: '小谷颯太', color: 'purple' },
           { name: '後藤田尊', color: 'purple' },
           { name: '大原啓',   color: 'purple' },
-          { name: '坂東颯一朗', color: 'purple' }
+          { name: '庄子結人', color: 'purple' }
         ]
       },
       {
@@ -207,7 +212,7 @@
           { name: '前田航希',   color: 'red' },
           { name: '榎本ニコル', color: 'red' },
           { name: '吉原慧',     color: 'red' },
-          { name: '庄子結人',   color: 'red' }
+          { name: '湯川浩翔',   color: 'red' }
         ]
       },
       {
@@ -215,7 +220,7 @@
         color: 'blue',
         runners: [
           { name: '山本悠貴',   color: 'blue' },
-          { name: '湯川浩翔', color: 'blue' },
+          { name: '坂東颯一朗', color: 'blue' },
           { name: '高山隼',     color: 'blue' },
           { name: '永井葵燈',   color: 'blue' }
         ]
@@ -227,7 +232,6 @@
           { name: '河崎佑南',   color: 'yellow' },
           { name: '佐田唯',     color: 'yellow' },
           { name: '勝浦くるみ', color: 'yellow' }
-          { name: '田尻瑛愛', color: 'yellow' }
         ]
       },
       {
@@ -303,6 +307,7 @@
       }
     }
 
+    // 0ptになった時の借金処理
     async function borrowPoints(amount) {
       const me = getMyPlayer();
       if (!me) return;
@@ -320,6 +325,7 @@
       fetchAll();
     }
 
+    // 最終イベント：全員の借金を一括返済
     async function repayAllDebts() {
       const debtors = playersCache.filter(p => (p.debt || 0) > 0);
       if (debtors.length === 0) return alert('借金している人はいません！');
@@ -375,6 +381,7 @@
       fetchAll();
     }
 
+    // 準備中に戻す（全員の画面からレースを隠す）
     async function hideRaceToWaiting() {
       if (!confirm('全員の画面を「ただいま準備中...」に戻しますか？')) return;
       const { error } = await supabaseClient
@@ -431,6 +438,7 @@
       if (!predRes.error) predictionsCache = predRes.data || [];
 
       renderAll();
+      if (isAdmin) populateAdminRaceEditor();
     }
 
     function renderAll() {
@@ -447,6 +455,7 @@
       const waitSec = document.getElementById('raceWaitingSection');
       const runners = Array.isArray(currentRace.runners) ? currentRace.runners : [];
 
+      // まだレースがセットされていない（準備中）とき
       if (!currentRace.is_open && runners.length === 0) {
         raceSec.classList.add('hidden');
         waitSec.classList.remove('hidden');
@@ -474,13 +483,10 @@
       grid.innerHTML = '';
 
       const runnerSelect = document.getElementById('voteRunnerSelect');
-      const prevRunnerVal = runnerSelect.value;
       runnerSelect.innerHTML = '';
 
       const firstSelect = document.getElementById('firstRunnerSelect');
-      const prevFirstVal = firstSelect.value;
       const secondSelect = document.getElementById('secondRunnerSelect');
-      const prevSecondVal = secondSelect.value;
       firstSelect.innerHTML = '';
       secondSelect.innerHTML = '';
 
@@ -513,16 +519,6 @@
         if (idx === 1) optS.selected = true;
         secondSelect.appendChild(optS);
       });
-
-      if (prevRunnerVal && Array.from(runnerSelect.options).some(o => o.value === prevRunnerVal)) {
-        runnerSelect.value = prevRunnerVal;
-      }
-      if (prevFirstVal && Array.from(firstSelect.options).some(o => o.value === prevFirstVal)) {
-        firstSelect.value = prevFirstVal;
-      }
-      if (prevSecondVal && Array.from(secondSelect.options).some(o => o.value === prevSecondVal)) {
-        secondSelect.value = prevSecondVal;
-      }
     }
 
     function getRunnerTotalPoints(runnerName) {
@@ -741,8 +737,6 @@
     }
 
     fetchAll();
-    setInterval(fetchAll, 3000);
-
     supabaseClient
       .channel('realtime-keijin')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, fetchAll)
