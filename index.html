@@ -483,14 +483,17 @@
       const grid = document.getElementById('runnersGrid');
       grid.innerHTML = '';
 
-      const runnerSelect = document.getElementById('voteRunnerSelect');
+     const runnerSelect = document.getElementById('voteRunnerSelect');
+      const prevRunnerVal = runnerSelect.value; // ← 追加
       runnerSelect.innerHTML = '';
 
       const firstSelect = document.getElementById('firstRunnerSelect');
+      const prevFirstVal = firstSelect.value; // ← 追加
       const secondSelect = document.getElementById('secondRunnerSelect');
+      const prevSecondVal = secondSelect.value; // ← 追加
       firstSelect.innerHTML = '';
       secondSelect.innerHTML = '';
-
+      
       runners.forEach((r, idx) => {
         const st = COLOR_STYLES[r.color] || COLOR_STYLES.purple;
         const card = document.createElement('div');
@@ -520,6 +523,15 @@
         if (idx === 1) optS.selected = true;
         secondSelect.appendChild(optS);
       });
+      if (prevRunnerVal && Array.from(runnerSelect.options).some(o => o.value === prevRunnerVal)) {
+        runnerSelect.value = prevRunnerVal;
+      }
+      if (prevFirstVal && Array.from(firstSelect.options).some(o => o.value === prevFirstVal)) {
+        firstSelect.value = prevFirstVal;
+      }
+      if (prevSecondVal && Array.from(secondSelect.options).some(o => o.value === prevSecondVal)) {
+        secondSelect.value = prevSecondVal;
+      }
     }
 
     function getRunnerTotalPoints(runnerName) {
