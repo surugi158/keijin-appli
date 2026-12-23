@@ -744,6 +744,8 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'races' }, fetchAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'predictions' }, fetchAll)
       .subscribe();
+    // 3秒おきに自動で最新状態を取得する保険
+      setInterval(fetchAll, 3000);
   </script>
 </body>
 </html>
